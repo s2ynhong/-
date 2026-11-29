@@ -191,7 +191,8 @@
 
     let modelRoot = null;
     let initialFitScale = 1;
-
+    let animationMixer = null;
+    const animationClock = new THREE.Clock();
     let video = null;
     let videoTexture = null;
     let videoReady = false;
@@ -701,7 +702,13 @@
       (gltf) => {
 
         const model = gltf.scene;
+        if (gltf.animations.length > 0) {
+  animationMixer = new THREE.AnimationMixer(model);
 
+  gltf.animations.forEach((clip) => {
+    animationMixer.clipAction(clip).play();
+  });
+}
         const box = new THREE.Box3().setFromObject(model);
 
         const size = new THREE.Vector3();
@@ -809,9 +816,15 @@
         starting = false;
 
         renderer.setAnimationLoop(() => {
-          updateVideoBar();
-          renderer.render(scene, camera);
-        });
+  const delta = animationClock.getDelta();
+
+  if (animationMixer) {
+    animationMixer.update(delta);
+  }
+
+  updateVideoBar();
+  renderer.render(scene, camera);
+});
 
         updateStatus();
 
